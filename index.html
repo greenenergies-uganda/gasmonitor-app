@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GasMonitor — Register Your Device</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: white;
+    border-radius: 20px;
+    padding: 40px 30px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .logo {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+  .logo-icon {
+    font-size: 50px;
+    display: block;
+    margin-bottom: 10px;
+  }
+  .logo h1 {
+    font-size: 24px;
+    color: #1a1a2e;
+    font-weight: 700;
+  }
+  .logo p {
+    color: #666;
+    font-size: 14px;
+    margin-top: 5px;
+  }
+  .form-group {
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #444;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  input {
+    width: 100%;
+    padding: 14px 16px;
+    border: 2px solid #e8e8e8;
+    border-radius: 12px;
+    font-size: 16px;
+    color: #333;
+    transition: border-color 0.3s;
+    outline: none;
+  }
+  input:focus {
+    border-color: #4CAF50;
+  }
+  input.device-code {
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 700;
+    font-size: 18px;
+    text-align: center;
+    color: #1a1a2e;
+  }
+  .btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #4CAF50, #2e7d32);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: transform 0.2s, opacity 0.2s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.7; }
+  .message {
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    text-align: center;
+    display: none;
+  }
+  .message.success {
+    background: #e8f5e9;
+    color: #2e7d32;
+    border: 1px solid #a5d6a7;
+    display: block;
+  }
+  .message.error {
+    background: #ffebee;
+    color: #c62828;
+    border: 1px solid #ef9a9a;
+    display: block;
+  }
+  .divider {
+    height: 1px;
+    background: #f0f0f0;
+    margin: 25px 0;
+  }
+  .footer {
+    text-align: center;
+    color: #999;
+    font-size: 12px;
+    margin-top: 25px;
+  }
+  .loading {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="logo">
+    <span class="logo-icon">🔥</span>
+    <h1>GasMonitor</h1>
+    <p>Register your smart gas scale</p>
+  </div>
+
+  <div class="form-group">
+    <label>Device Code</label>
+    <input 
+      type="text" 
+      id="device_code" 
+      class="device-code"
+      placeholder="GM-XXXXXX"
+      maxlength="9"
+    />
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="form-group">
+    <label>Your Full Name</label>
+    <input type="text" id="name" placeholder="e.g. John Doe" />
+  </div>
+
+  <div class="form-group">
+    <label>Phone Number</label>
+    <input type="tel" id="phone" placeholder="e.g. +256700123456" />
+  </div>
+
+  <div class="form-group">
+    <label>Your Address</label>
+    <input type="text" id="address" placeholder="e.g. Nakawa, Kampala" />
+  </div>
+
+  <button class="btn" id="submitBtn" onclick="register()">
+    Register My Device
+  </button>
+
+  <div class="message" id="message"></div>
+
+  <div class="footer">
+    🔒 Your information is secure and private.<br>
+    Green Energies Uganda © 2026
+  </div>
+</div>
+
+<script>
+  const API = 'https://gasmonitor-backend.onrender.com';
+
+  // Auto format device code
+  document.getElementById('device_code').addEventListener('input', function() {
+    let val = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (val.length > 2) val = val.slice(0,2) + '-' + val.slice(2);
+    this.value = val;
+  });
+
+  async function register() {
+    const device_code = document.getElementById('device_code').value.trim();
+    const name = document.getElementById('name').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const address = document.getElementById('address').value.trim();
+    const btn = document.getElementById('submitBtn');
+    const msg = document.getElementById('message');
+
+    // Validation
+    if (!device_code || !name || !phone) {
+      showMessage('Please fill in device code, name and phone number.', 'error');
+      return;
+    }
+
+    // Loading state
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loading"></span> Registering...';
+    msg.className = 'message';
+    msg.style.display = 'none';
+
+    try {
+      const response = await fetch(`${API}/api/customers/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ device_code, name, phone, address })
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        showMessage(
+          `✅ Success! Device ${device_code} is now registered to ${name}. We will contact you on ${phone} when your gas needs a refill.`,
+          'success'
+        );
+        // Clear form
+        document.getElementById('device_code').value = '';
+        document.getElementById('name').value = '';
+        document.getElementById('phone').value = '';
+        document.getElementById('address').value = '';
+      } else {
+        showMessage('❌ ' + (data.error || 'Something went wrong. Please try again.'), 'error');
+      }
+    } catch (err) {
+      showMessage('❌ Cannot connect to server. Please check your internet and try again.', 'error');
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = 'Register My Device';
+  }
+
+  function showMessage(text, type) {
+    const msg = document.getElementById('message');
+    msg.textContent = text;
+    msg.className = 'message ' + type;
+  }
+</script>
+
+</body>
+</html>
